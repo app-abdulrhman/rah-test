@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الموقع تحت الصيانة | سنعود قريباً</title>
+    
+    <!-- استيراد خط Tajawal و Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- استيراد Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- استيراد أيقونات Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- إعدادات Tailwind المخصصة للألوان الفاتحة الهادئة -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                        heading: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        softBg: '#f8fafc',
+                        primaryBlue: '#2563eb',
+                        softEmerald: '#10b981',
+                        darkSlate: '#1e293b',
+                        mutedSlate: '#64748b',
+                    },
+                    animation: {
+                        'spin-slow': 'spin 14s linear infinite',
+                        'spin-reverse-slow': 'spin-reverse 18s linear infinite',
+                        'float-gentle': 'float-gentle 5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        'spin-reverse': {
+                            '0%': { transform: 'rotate(360deg)' },
+                            '100%': { transform: 'rotate(0deg)' },
+                        },
+                        'float-gentle': {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%);
+            color: #1e293b;
+            overflow-x: hidden;
+            /* منع تحديد النصوص أو نسخها */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* خلفية الكانفاس للدوائر الهندسية الهادئة */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* بطاقة مركزية نظيفة بظل ناعم جداً */
+        .clean-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.06), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+        }
+
+        /* تسريع التروس بلطف عند التمرير أو النقر */
+        .gear-container:hover .gear-main {
+            animation-duration: 4s;
+        }
+        .gear-container:hover .gear-sub {
+            animation-duration: 5s;
+        }
+
+        /* =========================================
+           أكواد الحماية من تصوير الشاشة والطباعة
+           ========================================= */
+        @media print {
+            html, body {
+                display: none !important;
+            }
+        }
+
+        /* شاشة الحجب السوداء عند محاولة التصوير أو فقدان التركيز */
+        #privacy-shield {
+            position: fixed;
+            inset: 0;
+            background-color: #090d16;
+            color: #ffffff;
+            z-index: 999999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #privacy-shield.active {
+            display: flex;
+        }
+
+        /* تشويش المحتوى فوراً عند تفعيل الحماية */
+        body.protected-blur main,
+        body.protected-blur #bg-canvas {
+            filter: blur(30px) brightness(0);
+            opacity: 0;
+            transition: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative antialiased selection:bg-blue-100 selection:text-primaryBlue" oncontextmenu="return false;">
+
+    <!-- شاشة الحماية التي تظهر فوراً عند محاولة تصوير الشاشة أو التسجيل -->
+    <div id="privacy-shield">
+        <i class="ph ph-shield-warning text-5xl text-red-500 mb-4"></i>
+        <h2 class="font-heading text-xl font-bold mb-2">تم حجب المحتوى لحماية الخصوصية</h2>
+        <p class="text-slate-400 text-sm max-w-md">يُمنع تصوير الشاشة أو تسجيل الفيديو لهذه الصفحة. انقر داخل الصفحة للمتابعة.</p>
+    </div>
+
+    <!-- خلفية الدوائر الهندسية الناعمة -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- دوائر إضاءة خلفية ناعمة جداً -->
+    <div class="fixed top-[-10%] right-[-5%] w-96 h-96 bg-blue-100/50 rounded-full blur-[100px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-10%] left-[-5%] w-96 h-96 bg-emerald-100/40 rounded-full blur-[100px] pointer-events-none z-0"></div>
+
+    <!-- المحتوى المركزي البسيط والأنيق -->
+    <main class="relative z-10 flex-grow flex items-center justify-center px-4 py-12">
+        <div class="w-full max-w-lg clean-card rounded-3xl p-8 sm:p-12 text-center transition-all duration-300">
+            
+            <!-- 1. الشارة العلوية: جاري العمل على التحديثات -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50/90 border border-emerald-200/70 text-emerald-700 text-xs font-bold mb-6">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-softEmerald opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-softEmerald"></span>
+                </span>
+                <span>جاري العمل على التحديثات</span>
+            </div>
+
+            <!-- 2. رسم توضيحي SVG بسيط وأنيق يتفاعل مع المؤشر والنقر -->
+            <div id="interactive-gear-box" class="gear-container relative w-32 h-32 mx-auto mb-6 flex items-center justify-center cursor-pointer select-none group" title="انقر لتغيير لون التروس بلطف">
+                <!-- دائرة خلفية ناعمة -->
+                <div class="absolute inset-2 rounded-full bg-slate-50 border border-slate-100 group-hover:scale-105 transition-transform duration-300"></div>
+                
+                <!-- الرسم التوضيحي للتروس المتداخلة -->
+                <svg class="relative z-10 w-24 h-24 animate-float-gentle" viewBox="0 0 120 120" fill="none">
+                    <!-- الترس الرئيسي الكبير -->
+                    <g id="main-gear-color" class="gear-main origin-[50px_54px] animate-spin-slow text-primaryBlue transition-colors duration-500">
+                        <path d="M76.5 49.8L71.2 48.9C70.7 46.9 69.9 45 68.9 43.2L72 38.8C72.7 37.8 72.6 36.5 71.7 35.6L68 31.9C67.1 31 65.8 30.9 64.8 31.6L60.4 34.7C58.6 33.7 56.7 32.9 54.7 32.4L53.8 27.1C53.6 25.9 52.5 25 51.3 25H46.1C44.9 25 43.8 25.9 43.6 27.1L42.7 32.4C40.7 32.9 38.8 33.7 37 34.7L32.6 31.6C31.6 30.9 30.3 31 29.4 31.9L25.7 35.6C24.8 36.5 24.7 37.8 25.4 38.8L28.5 43.2C27.5 45 26.7 46.9 26.2 48.9L20.9 49.8C19.7 50 18.8 51.1 18.8 52.3V57.5C18.8 58.7 19.7 59.8 20.9 60L26.2 60.9C26.7 62.9 27.5 64.8 28.5 66.6L25.4 71C24.7 72 24.8 73.3 25.7 74.2L29.4 77.9C30.3 78.8 31.6 78.9 32.6 78.2L37 75.1C38.8 76.1 40.7 76.9 42.7 77.4L43.6 82.7C43.8 83.9 44.9 84.8 46.1 84.8H51.3C52.5 84.8 53.6 83.9 53.8 82.7L54.7 77.4C56.7 76.9 58.6 76.1 60.4 75.1L64.8 78.2C65.8 78.9 67.1 78.8 68 77.9L71.7 74.2C72.6 73.3 72.7 72 72 71L68.9 66.6C69.9 64.8 70.7 62.9 71.2 60.9L76.5 60C77.7 59.8 78.6 58.7 78.6 57.5V52.3C78.6 51.1 77.7 50 76.5 49.8ZM48.7 66.4C42.1 66.4 36.8 61.1 36.8 54.5C36.8 47.9 42.1 42.6 48.7 42.6C55.3 42.6 60.6 47.9 60.6 54.5C60.6 61.1 55.3 66.4 48.7 66.4Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+                        <circle cx="48.7" cy="54.5" r="5" fill="currentColor"/>
+                    </g>
+
+                    <!-- الترس الثانوي الصغير -->
+                    <g id="sub-gear-color" class="gear-sub origin-[84px_78px] animate-spin-reverse-slow text-softEmerald transition-colors duration-500">
+                        <path d="M99.8 75.5L96.6 75C96.3 73.8 95.8 72.6 95.2 71.5L97.1 68.8C97.5 68.2 97.4 67.4 96.9 66.9L94.7 64.7C94.2 64.2 93.4 64.1 92.8 64.5L90.1 66.4C89 65.8 87.8 65.3 86.6 65L86.1 61.8C86 61.1 85.3 60.5 84.6 60.5H81.4C80.7 60.5 80 61.1 79.9 61.8L79.4 65C78.2 65.3 77 65.8 75.9 66.4L73.2 64.5C72.6 64.1 71.8 64.2 71.3 64.7L69.1 66.9C68.6 67.4 68.5 68.2 68.9 68.8L70.8 71.5C70.2 72.6 69.7 73.8 69.4 75L66.2 75.5C65.5 75.6 64.9 76.3 64.9 77V80.2C64.9 80.9 65.5 81.6 66.2 81.7L69.4 82.2C69.7 83.4 70.2 84.6 70.8 85.7L68.9 88.4C68.5 89 68.6 89.8 69.1 90.3L71.3 92.5C71.8 93 72.6 93.1 73.2 92.7L75.9 90.8C77 91.4 78.2 91.9 79.4 92.2L79.9 95.4C80 96.1 80.7 96.7 81.4 96.7H84.6C85.3 96.7 86 96.1 86.1 95.4L86.6 92.2C87.8 91.9 89 91.4 90.1 90.8L92.8 92.7C93.4 93.1 94.2 93 94.7 92.5L96.9 90.3C97.4 89.8 97.5 89 97.1 88.4L95.2 85.7C95.8 84.6 96.3 83.4 96.6 82.2L99.8 81.7C100.5 81.6 101.1 80.9 101.1 80.2V77C101.1 76.3 100.5 75.6 99.8 75.5ZM83 85.6C79.1 85.6 76 82.5 76 78.6C76 74.7 79.1 71.6 83 71.6C86.9 71.6 90 74.7 90 78.6C90 82.5 86.9 85.6 83 85.6Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- 3. العنوان الرئيسي والوصف المهذب -->
+            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-darkSlate mb-3 tracking-tight">
+                الموقع تحت الصيانة حالياً
+            </h1>
+            <p class="text-mutedSlate text-sm sm:text-base leading-relaxed max-w-md mx-auto">
+                نقوم ببعض التحسينات والتحديثات لتقديم تجربة أفضل لكم. سنعود للعمل قريباً جداً، شكراً لصبركم وتفهمكم.
+            </p>
+
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            /* =================================================================
+               نظام الحماية من تصوير الشاشة (لقطات الشاشة + تسجيل الفيديو)
+               ================================================================= */
+            const shield = document.getElementById('privacy-shield');
+
+            function activateShield() {
+                document.body.classList.add('protected-blur');
+                shield.classList.add('active');
+            }
+
+            function deactivateShield() {
+                document.body.classList.remove('protected-blur');
+                shield.classList.remove('active');
+            }
+
+            // 1. حجب الشاشة فوراً عند محاولة استخدام اختصارات تصوير الشاشة أو تسجيل الفيديو
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'PrintScreen' || e.keyCode === 44) {
+                    activateShield();
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(''); // مسح الحافظة فوراً
+                    }
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                // منع PrintScreen
+                if (e.key === 'PrintScreen' || e.keyCode === 44) {
+                    e.preventDefault();
+                    activateShield();
+                }
+                // منع اختصار تصوير الشاشة وتسجيل الفيديو في ويندوز (Win + Shift + S) و (Win + Alt + R) و (Win + G)
+                if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'r')) {
+                    e.preventDefault();
+                    activateShield();
+                }
+                // منع اختصارات التصوير في نظام Mac (Cmd + Shift + 3 / 4 / 5)
+                if (e.metaKey && e.shiftKey && ['3', '4', '5'].includes(e.key)) {
+                    e.preventDefault();
+                    activateShield();
+                }
+                // منع الطباعة أو الحفظ أو أدوات المطورين (Ctrl+P, Ctrl+S, F12, Ctrl+Shift+I)
+                if ((e.ctrlKey || e.metaKey) && ['p', 's', 'u'].includes(e.key.toLowerCase())) {
+                    e.preventDefault();
+                    activateShield();
+                }
+                if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))) {
+                    e.preventDefault();
+                }
+            });
+
+            // 2. الحماية من تسجيل الفيديو وتبديل النوافذ (Screen Recording & App Switcher Protection)
+            // بمجرد أن يخرج المستخدم من نافذة المتصفح لتشغيل برنامج تسجيل شاشة أو أداة القص، تتحول الصفحة لشاشة سوداء
+            window.addEventListener('blur', () => {
+                activateShield();
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    activateShield();
+                }
+            });
+
+            // 3. منع مشاركة الشاشة أو تسجيلها عبر واجهة المتصفح (Screen Capture API)
+            if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+                navigator.mediaDevices.getDisplayMedia = function() {
+                    activateShield();
+                    return Promise.reject(new Error('Screen recording is disabled on this site.'));
+                };
+            }
+
+            // استعادة الصفحة فقط عندما يعود المستخدم وينقر داخلها
+            window.addEventListener('focus', () => {
+                // تأخير بسيط لضمان عدم التقاط الشاشة أثناء العودة
+                setTimeout(deactivateShield, 300);
+            });
+            shield.addEventListener('click', deactivateShield);
+
+
+            /* =================================================================
+               أكواد الصفحة الأصلية بدون أي تغيير
+               ================================================================= */
+            
+            /* 1. تفاعل لطيف عند النقر على التروس لتبديل الألوان الهادئة */
+            const gearBox = document.getElementById('interactive-gear-box');
+            const mainGear = document.getElementById('main-gear-color');
+            const subGear = document.getElementById('sub-gear-color');
+            let colorSwapped = false;
+
+            gearBox.addEventListener('click', () => {
+                colorSwapped = !colorSwapped;
+                if (colorSwapped) {
+                    mainGear.classList.replace('text-primaryBlue', 'text-softEmerald');
+                    subGear.classList.replace('text-softEmerald', 'text-primaryBlue');
+                } else {
+                    mainGear.classList.replace('text-softEmerald', 'text-primaryBlue');
+                    subGear.classList.replace('text-primaryBlue', 'text-softEmerald');
+                }
+            });
+
+            /* 2. خلفية الدوائر الهندسية الناعمة التي تستجيب لحركة المؤشر بهدوء */
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let circles = [];
+            const mouse = { x: null, y: null };
+
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            });
+
+            window.addEventListener('mouseout', () => {
+                mouse.x = null;
+                mouse.y = null;
+            });
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                initCircles();
+            }
+
+            class SoftCircle {
+                constructor() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.radius = Math.random() * 24 + 8;
+                    this.vx = (Math.random() - 0.5) * 0.35;
+                    this.vy = (Math.random() - 0.5) * 0.35;
+                    const palette = [
+                        'rgba(37, 99, 235, 0.05)',
+                        'rgba(16, 185, 129, 0.05)',
+                        'rgba(148, 163, 184, 0.08)'
+                    ];
+                    this.color = palette[Math.floor(Math.random() * palette.length)];
+                    this.strokeColor = 'rgba(203, 213, 225, 0.35)';
+                }
+
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+                    if (this.x - this.radius > width) this.x = -this.radius;
+                    if (this.x + this.radius < 0) this.x = width + this.radius;
+                    if (this.y - this.radius > height) this.y = -this.radius;
+                    if (this.y + this.radius < 0) this.y = height + this.radius;
+
+                    if (mouse.x !== null && mouse.y !== null) {
+                        const dx = this.x - mouse.x;
+                        const dy = this.y - mouse.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 130) {
+                            const push = (130 - dist) / 130;
+                            this.x += (dx / dist) * push * 0.8;
+                            this.y += (dy / dist) * push * 0.8;
+                        }
+                    }
+                }
+
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = this.strokeColor;
+                    ctx.stroke();
+                }
+            }
+
+            function initCircles() {
+                circles = [];
+                const count = Math.min(Math.floor((width * height) / 45000), 22);
+                for (let i = 0; i < count; i++) {
+                    circles.push(new SoftCircle());
+                }
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                circles.forEach(c => {
+                    c.update();
+                    c.draw();
+                });
+                requestAnimationFrame(animate);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            animate();
+        });
+    </script>
+</body>
+</html>
